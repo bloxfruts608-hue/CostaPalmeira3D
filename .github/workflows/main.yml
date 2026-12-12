@@ -1,0 +1,49 @@
+
+name: Gerar APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extrair projeto Android
+        run: |
+          unzip -q CostaPalmeira3D_Android_Projeto.zip -d projeto
+          echo "Projeto extraído"
+
+      - name: Encontrar Gradle
+        run: |
+          GRADLE=$(find projeto -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLE" ]; then
+            echo "Não foi encontrado o Gradle Wrapper."
+            exit 1
+          fi
+          echo "GRADLE=$GRADLE" >> $GITHUB_ENV
+
+      - name: Compilar APK
+        run: |
+          cd "$(dirname "$GRADLE")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Costa-Palmeira-3D-APK
+          path: projeto/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
